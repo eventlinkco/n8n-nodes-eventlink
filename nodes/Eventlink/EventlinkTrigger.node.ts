@@ -59,14 +59,6 @@ export class EventlinkTrigger implements INodeType {
         required: true,
         description: 'The events that start the workflow',
       },
-      {
-        displayName: 'Verify Signature',
-        name: 'verifySignature',
-        type: 'boolean',
-        default: true,
-        description:
-          'Whether to reject deliveries that are not signed with this subscription’s secret or are older than five minutes',
-      },
     ],
   }
 
@@ -123,27 +115,27 @@ export class EventlinkTrigger implements INodeType {
     const request = this.getRequestObject()
     const stored = this.getWorkflowStaticData('node') as StoredSubscription
 
-    if (this.getNodeParameter('verifySignature', true) as boolean) {
-      const headers = this.getHeaderData()
-      const header = (name: string) => {
-        const value = headers[name]
-        return Array.isArray(value) ? value[0] : value
-      }
-      const result = stored.secret
-        ? verifyWebhookSignature(
-            stored.secret,
-            {
-              id: header('webhook-id'),
-              timestamp: header('webhook-timestamp'),
-              signature: header('webhook-signature'),
-            },
-            request.rawBody,
-          )
-        : ({ ok: false, reason: 'bad_signature' } as const)
-      if (!result.ok) {
-        this.getResponseObject().status(401).json({ error: result.reason })
-        return { noWebhookResponse: true }
-      }
+    const headers = this.getHeaderData()
+    const header = (name: string) => {
+      const value = headers[name]
+      return Array.isArray(value) ? value[0] : value
+    }
+    // Always checked: the webhook URL is public, so an unsigned request could
+    // otherwise start the workflow with made-up data.
+    const result = stored.secret
+      ? verifyWebhookSignature(
+          stored.secret,
+          {
+            id: header('webhook-id'),
+            timestamp: header('webhook-timestamp'),
+            signature: header('webhook-signature'),
+          },
+          request.rawBody,
+        )
+      : ({ ok: false, reason: 'bad_signature' } as const)
+    if (!result.ok) {
+      this.getResponseObject().status(401).json({ error: result.reason })
+      return { noWebhookResponse: true }
     }
 
     return {
