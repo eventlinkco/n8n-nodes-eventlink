@@ -2,6 +2,7 @@ import type {
   ICredentialDataDecryptedObject,
   ICredentialTestRequest,
   ICredentialType,
+  Icon,
   IHttpRequestOptions,
   INodeProperties,
 } from 'n8n-workflow'
@@ -10,6 +11,7 @@ import { assertSecureUrl, DEFAULT_BASE_URL, normalizeBaseUrl } from '../lib/api'
 export class EventlinkApi implements ICredentialType {
   name = 'eventlinkApi'
   displayName = 'Eventlink API'
+  icon: Icon = 'file:eventlink.svg'
   documentationUrl = 'https://eventlink.co'
 
   properties: INodeProperties[] = [
