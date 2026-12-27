@@ -102,8 +102,9 @@ describe('EventlinkTrigger webhook', () => {
   })
 
   function deliver(overrides: {
-    verify?: boolean
+    legacyVerifyOff?: boolean
     tamper?: boolean
+    unsigned?: boolean
     stored?: Record<string, string>
   }) {
     const now = String(Math.floor(Date.now() / 1000))
@@ -117,13 +118,17 @@ describe('EventlinkTrigger webhook', () => {
         rawBody: Buffer.from(overrides.tamper ? `${body} ` : body),
         body: JSON.parse(body),
       }),
-      getHeaderData: () => ({
-        'webhook-id': 'msg_1',
-        'webhook-timestamp': now,
-        'webhook-signature': `v1,${mac}`,
-      }),
+      getHeaderData: () =>
+        overrides.unsigned
+          ? {}
+          : {
+              'webhook-id': 'msg_1',
+              'webhook-timestamp': now,
+              'webhook-signature': `v1,${mac}`,
+            },
       getWorkflowStaticData: () => overrides.stored ?? { secret },
-      getNodeParameter: () => overrides.verify ?? true,
+      // A workflow saved before Verify Signature was removed still answers false.
+      getNodeParameter: () => !overrides.legacyVerifyOff,
       getResponseObject: () => ({
         status: (status: number) => ({
           json: (json: unknown) => responses.push({ status, json }),
@@ -154,10 +159,32 @@ describe('EventlinkTrigger webhook', () => {
     assert.equal(responses[0]?.status, 401)
   })
 
-  it('skips the check when verification is turned off', async () => {
-    const { context } = deliver({ verify: false, tamper: true, stored: {} })
+  it('answers 401 for an unsigned delivery', async () => {
+    const { context, responses } = deliver({ unsigned: true })
     const result = await new EventlinkTrigger().webhook.call(context as never)
-    assert.ok(result.workflowData)
+    assert.equal(result.workflowData, undefined)
+    assert.deepEqual(responses, [
+      { status: 401, json: { error: 'missing_headers' } },
+    ])
+  })
+
+  it('still verifies a workflow saved with Verify Signature turned off', async () => {
+    const { context, responses } = deliver({
+      legacyVerifyOff: true,
+      tamper: true,
+    })
+    const result = await new EventlinkTrigger().webhook.call(context as never)
+    assert.equal(result.workflowData, undefined)
+    assert.deepEqual(responses, [
+      { status: 401, json: { error: 'bad_signature' } },
+    ])
+  })
+
+  it('offers no option to turn verification off', () => {
+    const names = new EventlinkTrigger().description.properties.map(
+      property => property.name,
+    )
+    assert.deepEqual(names, ['events'])
   })
 })
 

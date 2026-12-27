@@ -1,10 +1,11 @@
 import type {
-  IAuthenticateGeneric,
+  ICredentialDataDecryptedObject,
   ICredentialTestRequest,
   ICredentialType,
+  IHttpRequestOptions,
   INodeProperties,
 } from 'n8n-workflow'
-import { DEFAULT_BASE_URL } from '../lib/api'
+import { assertSecureUrl, DEFAULT_BASE_URL, normalizeBaseUrl } from '../lib/api'
 
 export class EventlinkApi implements ICredentialType {
   name = 'eventlinkApi'
@@ -27,15 +28,25 @@ export class EventlinkApi implements ICredentialType {
       name: 'baseUrl',
       type: 'string',
       default: DEFAULT_BASE_URL,
-      description: 'Only change this to test against another Eventlink API',
+      description:
+        'Only change this to test against another Eventlink API. Must use https://, except for a local address such as http://127.0.0.1.',
     },
   ]
 
-  authenticate: IAuthenticateGeneric = {
-    type: 'generic',
-    properties: {
-      headers: { Authorization: '=Bearer {{$credentials.apiKey}}' },
-    },
+  /** Every request that carries the key passes here, so this is where HTTPS is enforced. */
+  async authenticate(
+    credentials: ICredentialDataDecryptedObject,
+    requestOptions: IHttpRequestOptions,
+  ): Promise<IHttpRequestOptions> {
+    assertSecureUrl(normalizeBaseUrl(credentials.baseUrl as string | undefined))
+    assertSecureUrl(new URL(requestOptions.url, requestOptions.baseURL))
+    return {
+      ...requestOptions,
+      headers: {
+        ...requestOptions.headers,
+        Authorization: `Bearer ${credentials.apiKey as string}`,
+      },
+    }
   }
 
   test: ICredentialTestRequest = {

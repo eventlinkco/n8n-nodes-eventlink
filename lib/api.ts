@@ -37,6 +37,22 @@ export const EVENT_TYPE_OPTIONS = [
 
 export type EventTypeValue = (typeof EVENT_TYPE_OPTIONS)[number]['value']
 
+const LOOPBACK_HOSTS = new Set(['localhost', '127.0.0.1', '[::1]'])
+
+/**
+ * The API key only travels over HTTPS. Plain HTTP is allowed for a loopback
+ * address, where `scripts/mock-connector.mjs` runs, because that traffic never
+ * leaves the machine.
+ */
+export function assertSecureUrl(url: string | URL): void {
+  const { protocol, hostname } = new URL(url)
+  if (protocol === 'https:') return
+  if (protocol === 'http:' && LOOPBACK_HOSTS.has(hostname)) return
+  throw new Error(
+    `Eventlink API URL must use https:// (got ${protocol}//${hostname})`,
+  )
+}
+
 export function normalizeBaseUrl(baseUrl: string | undefined): string {
   return (baseUrl || DEFAULT_BASE_URL).replace(/\/+$/, '')
 }
