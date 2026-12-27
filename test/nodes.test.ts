@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
 import { createHmac } from 'node:crypto'
+import { NodeApiError, NodeOperationError } from 'n8n-workflow'
 import { Eventlink } from '../nodes/Eventlink/Eventlink.node'
 import { EventlinkTrigger } from '../nodes/Eventlink/EventlinkTrigger.node'
 
@@ -291,5 +292,56 @@ describe('Eventlink node', () => {
     }
     const [out] = await new Eventlink().execute.call(context as never)
     assert.deepEqual(out?.[0]?.json, { error: '409 not allowed' })
+  })
+
+  it('throws a NodeOperationError that carries the item index and no credentials', async () => {
+    const context = executeContext(
+      [],
+      {
+        resource: 'registrant',
+        operation: 'checkIn',
+        eventId: 'e1',
+        registrationId: 'r1',
+      },
+      () => {
+        throw new Error('409 not allowed')
+      },
+    )
+    await assert.rejects(
+      new Eventlink().execute.call(context as never),
+      (error: unknown) => {
+        assert.ok(error instanceof NodeOperationError)
+        assert.equal(error.message, '409 not allowed')
+        assert.equal(error.context.itemIndex, 0)
+        assert.doesNotMatch(JSON.stringify(error), /"k"|Bearer/)
+        return true
+      },
+    )
+  })
+
+  it('keeps an API error as a NodeApiError so n8n shows the HTTP status', async () => {
+    const context = executeContext(
+      [],
+      {
+        resource: 'registrant',
+        operation: 'checkIn',
+        eventId: 'e1',
+        registrationId: 'r1',
+      },
+      () => {
+        throw new NodeApiError({ name: 'Eventlink' } as never, {
+          message: 'Forbidden',
+          httpCode: '403',
+        })
+      },
+    )
+    await assert.rejects(
+      new Eventlink().execute.call(context as never),
+      (error: unknown) => {
+        assert.ok(error instanceof NodeApiError)
+        assert.equal(error.httpCode, '403')
+        return true
+      },
+    )
   })
 })

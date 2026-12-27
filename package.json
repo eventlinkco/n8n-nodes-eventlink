@@ -1,6 +1,6 @@
 {
   "name": "n8n-nodes-eventlink",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "n8n community node for Eventlink: trigger on registrations, check-ins and event changes, and find events, find registrants, add guests and check guests in.",
   "license": "MIT",
   "keywords": [

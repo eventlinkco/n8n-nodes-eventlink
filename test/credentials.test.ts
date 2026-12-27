@@ -1,4 +1,6 @@
 import assert from 'node:assert/strict'
+import { existsSync } from 'node:fs'
+import { join } from 'node:path'
 import { describe, it } from 'node:test'
 import { EventlinkApi } from '../credentials/EventlinkApi.credentials'
 import { assertSecureUrl } from '../lib/api'
@@ -87,5 +89,13 @@ describe('assertSecureUrl', () => {
     ]) {
       assert.throws(() => assertSecureUrl(url), /must use https:\/\//, url)
     }
+  })
+})
+
+describe('EventlinkApi icon', () => {
+  it('points at an icon file shipped beside the credential', () => {
+    const { icon } = new EventlinkApi()
+    assert.equal(icon, 'file:eventlink.svg')
+    assert.ok(existsSync(join(__dirname, '..', 'credentials', 'eventlink.svg')))
   })
 })

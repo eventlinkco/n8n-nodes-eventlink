@@ -6,8 +6,13 @@ import type {
   INodePropertyOptions,
   INodeType,
   INodeTypeDescription,
+  JsonObject,
 } from 'n8n-workflow'
-import { NodeConnectionTypes, NodeOperationError } from 'n8n-workflow'
+import {
+  NodeApiError,
+  NodeConnectionTypes,
+  NodeOperationError,
+} from 'n8n-workflow'
 import { connectorRequest } from '../../lib/client'
 import {
   addGuestRequest,
@@ -252,10 +257,13 @@ export class Eventlink implements INodeType {
           })
           continue
         }
-        if (error instanceof NodeOperationError) throw error
-        throw new NodeOperationError(this.getNode(), error as Error, {
-          itemIndex: index,
-        })
+        throw error instanceof NodeApiError
+          ? new NodeApiError(this.getNode(), error as unknown as JsonObject, {
+              itemIndex: index,
+            })
+          : new NodeOperationError(this.getNode(), error as Error, {
+              itemIndex: index,
+            })
       }
     }
     return [results]
