@@ -1,0 +1,46 @@
+# Manual only. Builds, tests and scans the package, then publishes it to npm
+# only when `publish` is ticked. Leave it unticked for a dry run that packs the
+# package and scans it. Publishing needs an NPM_TOKEN repository secret.
+name: Publish
+run-name: Publish (${{ inputs.publish && 'publish' || 'dry run' }})
+
+on:
+  workflow_dispatch:
+    inputs:
+      publish:
+        description: 'Publish to npm. Leave unticked for a dry run.'
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  package:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          cache: npm
+          registry-url: https://registry.npmjs.org
+      - run: npm ci --ignore-scripts
+      - run: npm run typecheck
+      - run: npm test
+      - name: Scan the packed package
+        run: |
+          mkdir "$RUNNER_TEMP/pack" "$RUNNER_TEMP/unpacked"
+          npm pack --pack-destination "$RUNNER_TEMP/pack"
+          tar -xzf "$RUNNER_TEMP"/pack/*.tgz -C "$RUNNER_TEMP/unpacked"
+          cd "$RUNNER_TEMP"
+          npx --yes @n8n/scan-community-package "$RUNNER_TEMP/unpacked/package"
+      - name: Publish to npm
+        if: ${{ inputs.publish }}
+        run: npm publish --provenance --access public
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}

@@ -1,0 +1,53 @@
+{
+  "name": "n8n-nodes-eventlink",
+  "version": "0.1.0",
+  "description": "n8n community node for Eventlink: trigger on registrations, check-ins and event changes, and find events, find registrants, add guests and check guests in.",
+  "license": "MIT",
+  "keywords": [
+    "n8n-community-node-package",
+    "eventlink",
+    "events"
+  ],
+  "homepage": "https://eventlink.co",
+  "author": {
+    "name": "Eventlink",
+    "email": "support@eventlink.co"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/eventlinkco/n8n-nodes-eventlink.git"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json && node scripts/copy-assets.mjs",
+    "typecheck": "tsc --noEmit",
+    "test": "npm run build && node --test \"dist/test/*.test.js\"",
+    "scan": "npx --yes @n8n/scan-community-package n8n-nodes-eventlink",
+    "prepublishOnly": "npm run build && npm test"
+  },
+  "files": [
+    "dist",
+    "!dist/test"
+  ],
+  "n8n": {
+    "n8nNodesApiVersion": 1,
+    "strict": true,
+    "credentials": [
+      "dist/credentials/EventlinkApi.credentials.js"
+    ],
+    "nodes": [
+      "dist/nodes/Eventlink/Eventlink.node.js",
+      "dist/nodes/Eventlink/EventlinkTrigger.node.js"
+    ]
+  },
+  "devDependencies": {
+    "@types/node": "^22.19.0",
+    "n8n-workflow": "^3.8.1",
+    "typescript": "^5.9.0"
+  },
+  "peerDependencies": {
+    "n8n-workflow": "*"
+  }
+}
