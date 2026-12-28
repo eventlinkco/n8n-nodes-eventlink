@@ -21,6 +21,19 @@ What this means for the n8n instance:
 - The n8n host clock must be within five minutes of real time, or deliveries fail with `stale_timestamp`.
 - The signing secret is kept in the workflow's static data, which n8n stores with the workflow in its database. It is not encrypted with `N8N_ENCRYPTION_KEY` the way the API key credential is, so anyone who can read that database or its backups can read the secret. Deactivating and reactivating the workflow replaces the subscription and its secret.
 
+## Example workflow
+
+Two small workflows to import (**Workflows → Import from file**, or paste the JSON into the canvas). After importing, open each Eventlink node and pick your **Eventlink API** credential. The files carry none.
+
+- [`examples/trigger-workflow.json`](examples/trigger-workflow.json): **Eventlink Trigger** on `registration.created`, then a Set node that keeps the delivery and adds a `seen` field with the event type. The delivery body is the node's output, so the type is `{{ $json.type }}` and the registration is under `$json.data`.
+- [`examples/actions-workflow.json`](examples/actions-workflow.json): a manual run that finds the event "Launch", adds `ada.lovelace@example.com` as a guest, looks the registrant up by email and checks them in. Replace the search text and the email with your own.
+
+![A signed registration.created delivery reaching the Eventlink Trigger](https://raw.githubusercontent.com/eventlinkco/n8n-nodes-eventlink/main/examples/n8n-trigger-execution-signed-delivery.png)
+
+![Find event, add guest, find registrant and check in all succeeding](https://raw.githubusercontent.com/eventlinkco/n8n-nodes-eventlink/main/examples/n8n-actions-execution-all-four-success.png)
+
+The screenshots were taken against the bundled mock connector (see [Try it in a local n8n](#try-it-in-a-local-n8n)), not the live Eventlink API. The names and addresses are made-up `example.com` data.
+
 ## Develop
 
 ```sh

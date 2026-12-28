@@ -1,0 +1,120 @@
+{
+  "name": "Eventlink: find event, add guest, check in",
+  "nodes": [
+    {
+      "id": "a0",
+      "name": "Manual",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [0, 0],
+      "parameters": {}
+    },
+    {
+      "id": "a1",
+      "name": "Find Event",
+      "type": "n8n-nodes-eventlink.eventlink",
+      "typeVersion": 1,
+      "position": [250, 0],
+      "parameters": {
+        "resource": "event",
+        "operation": "getAll",
+        "query": "Launch",
+        "returnAll": false,
+        "limit": 1
+      }
+    },
+    {
+      "id": "a2",
+      "name": "Add Guest",
+      "type": "n8n-nodes-eventlink.eventlink",
+      "typeVersion": 1,
+      "position": [500, 0],
+      "parameters": {
+        "resource": "registrant",
+        "operation": "addGuest",
+        "eventId": "={{ $(\"Find Event\").item.json.id }}",
+        "email": "ada.lovelace@example.com",
+        "additionalFields": {
+          "firstName": "Ada",
+          "lastName": "Lovelace",
+          "company": "Analytical Engines",
+          "jobTitle": "Programmer",
+          "notifyGuest": false
+        }
+      }
+    },
+    {
+      "id": "a3",
+      "name": "Find Registrant",
+      "type": "n8n-nodes-eventlink.eventlink",
+      "typeVersion": 1,
+      "position": [750, 0],
+      "parameters": {
+        "resource": "registrant",
+        "operation": "getByEmail",
+        "eventId": "={{ $(\"Find Event\").item.json.id }}",
+        "email": "ada.lovelace@example.com"
+      }
+    },
+    {
+      "id": "a4",
+      "name": "Check In",
+      "type": "n8n-nodes-eventlink.eventlink",
+      "typeVersion": 1,
+      "position": [1000, 0],
+      "parameters": {
+        "resource": "registrant",
+        "operation": "checkIn",
+        "eventId": "={{ $(\"Find Event\").item.json.id }}",
+        "registrationId": "={{ $json.id }}"
+      }
+    }
+  ],
+  "connections": {
+    "Manual": {
+      "main": [
+        [
+          {
+            "node": "Find Event",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Find Event": {
+      "main": [
+        [
+          {
+            "node": "Add Guest",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Add Guest": {
+      "main": [
+        [
+          {
+            "node": "Find Registrant",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Find Registrant": {
+      "main": [
+        [
+          {
+            "node": "Check In",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {}
+}
