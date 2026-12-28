@@ -36,10 +36,7 @@ The screenshots were taken against the bundled mock connector (see [Try it in a 
 
 ## Develop
 
-This folder is not part of the pnpm workspace. It has its own lockfile.
-
 ```sh
-cd integrations/n8n-nodes-eventlink
 npm ci
 npm run typecheck
 npm test            # builds, then runs node:test on dist/test
@@ -66,4 +63,4 @@ A local scan skips the npm provenance and attested-source checks, which only run
 
 ## Publishing
 
-`.github/workflows/n8n-node-check.yml` builds, tests, packs and scans the package on pull requests that touch it. It never publishes: npm provenance needs a public source repository, so the package is published from the public mirror [eventlinkco/n8n-nodes-eventlink](https://github.com/eventlinkco/n8n-nodes-eventlink) with its `.github/workflows/publish.yml`. Copy changes to this folder to the mirror in the same change.
+`.github/workflows/publish.yml` is manual only. Leave `publish` unticked for a dry run: it builds, tests, packs and scans the package and skips the publish job. With `publish` ticked on `main`, the publish job downloads the tarball the build job packed, checks its SHA-256 and publishes it to npm with provenance. Building and scanning run in jobs that have no npm token and no OIDC token. The first publish needs an `NPM_TOKEN` secret on the `npm-publish` environment; after it, switch to npm trusted publishing and delete the token.
