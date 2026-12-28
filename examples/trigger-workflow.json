@@ -1,0 +1,50 @@
+{
+  "name": "Eventlink: new registration",
+  "nodes": [
+    {
+      "id": "t1",
+      "name": "Eventlink Trigger",
+      "type": "n8n-nodes-eventlink.eventlinkTrigger",
+      "typeVersion": 1,
+      "position": [0, 0],
+      "parameters": {
+        "events": ["registration.created"]
+      }
+    },
+    {
+      "id": "t2",
+      "name": "Keep payload",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [300, 0],
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "a",
+              "name": "seen",
+              "value": "={{ $json.type }}",
+              "type": "string"
+            }
+          ]
+        },
+        "includeOtherFields": true,
+        "options": {}
+      }
+    }
+  ],
+  "connections": {
+    "Eventlink Trigger": {
+      "main": [
+        [
+          {
+            "node": "Keep payload",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {}
+}
